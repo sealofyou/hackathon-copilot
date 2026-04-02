@@ -1,98 +1,101 @@
 # Hackathon Copilot
 
-Hackathon Copilot 的主交付物是一套面向 OpenClaw 的 Skill Suite，不是一套独立业务程序。
-这套 Skill Suite 的比赛落地方向，是基于飞书 CLI 来完成：
+`hackathon-copilot` 的主交付物是一套面向 OpenClaw 的 Skill Suite，不是一套独立业务应用。
 
-- 黑客松情报表创建与写入
-- 个人待办表创建与更新
-- Task 生成与同步
-- 后续可扩展的飞书文档、消息、评论等动作
+这套仓库围绕三层链路展开：
 
-这套 Skill Suite 围绕三层链路组织：
+1. 情报层：把比赛链接、网页、图片、海报、文档整理成结构化比赛情报
+2. 待办层：结合用户意向和空闲时间，生成个人待办与时间窗口
+3. Task 层：把待办继续拆成可执行任务，并输出给后续执行系统
 
-1. 情报层：把比赛链接、网页、图片、海报、文档转成结构化情报
-2. 待办层：结合用户意向与空闲时间，生成个人待办和时间表
-3. Task 层：把待办继续拆成可执行任务
+这版仓库已经补上“真实 CLI 接入版”的第一层落地：
 
-## 仓库重点
+- `feishu:doctor`：检查飞书环境变量、表配置、命令面是否齐全
+- `feishu:intel-upsert`：把结构化比赛情报写入飞书多维表格
+- `feishu:todo-upsert`：把待办计划与任务摘要写入飞书待办表
+- `feishu:task-bundle`：导出 Task bundle，交给后续 Task CLI 或执行系统消费
+
+## 仓库结构
 
 - `skills/`
-  - 主 Skill + 10 个子 Skill
-  - 这是仓库最核心的交付
+  - 1 个主 Skill + 10 个子 Skill
+  - 这是仓库最核心的交付物
 - `docs/`
-  - 解释 Skill 结构、数据流、初始化策略、表模型、飞书 CLI 集成方式
+  - 架构、数据流、表结构、飞书 CLI 接入说明
 - `templates/`
-  - 黑客松情报表与个人待办表模板
+  - 黑客松情报表与个人待办表模板说明
 - `config/`
-  - 配置样例与校验 schema
+  - 配置样例与 schema
+- `examples/payloads/`
+  - 可以直接喂给 CLI 的示例 payload
+- `src/`
+  - 本地验证、示例管线、飞书 CLI bridge
 
-## 辅助材料
+## 快速开始
 
-仓库里保留了 `src/`、`tests/`、`scripts/` 这类辅助目录，但它们只是为了：
+安装依赖：
 
-- 本地验证 Skill 设计是否自洽
-- 快速演示 A 链路输出形状
-- 给后续外部接入留一个最小参考
-
-它们不是这次项目的主交付物，也不应该盖过 Skill 本体。
-
-## 当前目标
-
-这版仓库要服务的是 OpenClaw 场景下的 Skill 复用：
-
-- 用户给资料时，按 A 链路推进
-- 用户要求主动找比赛时，按 B 链路推进
-- 最终统一落到“情报 -> 待办 -> Task”的主链路
-
-同时在比赛语境里，这条主链路默认由飞书 CLI 来承担外部系统接入：
-
-- `hackathon-init` 对接飞书 CLI 建表
-- `hackathon-intel-write` 对接飞书 CLI 写入情报表
-- `hackathon-todo-plan` 对接飞书 CLI 写入待办表
-- `hackathon-taskify` 对接飞书 CLI 创建或同步 Task
-
-## 你应该先看哪里
-
-1. `skills/hackathon-copilot/SKILL.md`
-2. `docs/architecture.md`
-3. `docs/data-flow.md`
-4. `docs/feishu-cli-integration.md`
-5. `templates/hackathon-intel-table-schema.md`
-6. `templates/personal-todo-table-schema.md`
-
-## 安装到 OpenClaw
-
-如果你想让另一个 OpenClaw 直接试这套 Skill，最少需要复制这些内容：
-
-1. 把 `skills/` 目录下的 11 个 Skill 文件夹复制到目标 OpenClaw 的技能目录
-2. 保留每个 Skill 里的 `SKILL.md`
-3. 保留已经生成好的 `agents/openai.yaml`
-4. 如果只想先试主入口，至少要一并复制 `hackathon-copilot` 和它依赖的 10 个子 Skill
-
-建议目标目录结构保持为：
-
-```text
-<openclaw-skills-root>/
-  hackathon-copilot/
-  hackathon-init/
-  hackathon-intake/
-  hackathon-web-fetch/
-  hackathon-image-read/
-  hackathon-ocr-fallback/
-  hackathon-intel-write/
-  hackathon-recommend/
-  hackathon-todo-plan/
-  hackathon-taskify/
-  hackathon-discovery/
+```bash
+npm install
 ```
 
-## 当前试用方式
-
-如果暂时还不接真实飞书、OCR、Task 系统，可以先用仓库里的辅助验证材料确认这套 Skill 的输出形状：
+跑基础验证：
 
 ```bash
 npm test
 npm run check:scaffold
-npm run demo:a-link
-npm run demo:b-discovery
 ```
+
+查看飞书 CLI 命令规划：
+
+```bash
+npm run cli -- feishu:command-plan .\\config\\user-config.example.json
+```
+
+检查当前环境是否具备飞书写入条件：
+
+```bash
+npm run cli -- feishu:doctor .\\config\\user-config.example.json
+```
+
+## 真实飞书 CLI 接入
+
+需要先设置环境变量：
+
+```powershell
+$env:FEISHU_APP_ID="<your_app_id>"
+$env:FEISHU_APP_SECRET="<your_app_secret>"
+```
+
+然后在配置里填好两张表的 `appToken` 和 `tableId`：
+
+- `tables.hackathonIntel`
+- `tables.personalTodo`
+
+写入比赛情报：
+
+```bash
+npm run cli -- feishu:intel-upsert .\\config\\user-config.example.json .\\examples\\payloads\\intel-payload.example.json
+```
+
+写入待办计划：
+
+```bash
+npm run cli -- feishu:todo-upsert .\\config\\user-config.example.json .\\examples\\payloads\\todo-payload.example.json
+```
+
+导出 Task bundle：
+
+```bash
+npm run cli -- feishu:task-bundle .\\config\\user-config.example.json .\\examples\\payloads\\todo-payload.example.json .\\examples\\payloads\\task-bundle.example.json
+```
+
+## 对 OpenClaw 的定位
+
+如果你要把这套作品交给另一个 OpenClaw 使用，优先复制 `skills/` 目录，而不是把 `src/` 当作主程序。
+
+推荐顺序：
+
+1. 先装 `skills/` 下的 11 个 Skill
+2. 再参考 `docs/feishu-cli-integration.md`
+3. 最后按需使用 `src/cli.mjs` 的 `feishu:*` 命令做真实落地

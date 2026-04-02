@@ -1,72 +1,123 @@
 # 飞书 CLI 集成说明
 
-## 为什么这里必须写飞书 CLI
+## 为什么这次必须落到 CLI
 
-这次比赛要求的不是泛化自动化工具，而是：
+这次比赛不是泛化“自动化工具”演示，而是要把作品明确讲成：
 
-- 基于飞书 CLI 开源项目
-- 做一个 Skill
-- 代码开源到 GitHub
+- 基于飞书相关 CLI / 开放接口能力
+- 交付一个可复用的 Skill
+- 代码公开到 GitHub
 
-所以这套仓库不能只写“支持飞书相关场景”，而要明确：
+所以 `hackathon-copilot` 不能只停在“Skill 边界设计得很好”，还需要有一层真的可以执行的 CLI bridge。
 
-这套 Skill 的默认外部接入层就是飞书 CLI。
+## 这版仓库里已经落下来的 CLI 面
 
-## 这套 Skill 与飞书 CLI 的对应关系
+### 1. `feishu:doctor`
 
-### 1. `hackathon-init`
+用途：
 
-飞书 CLI 负责：
+- 检查 `FEISHU_APP_ID / FEISHU_APP_SECRET`
+- 检查两张表的 `appToken / tableId`
+- 输出当前推荐的命令规划
 
-- 创建黑客松情报表
-- 创建个人待办表
-- 校验字段结构
-- 回写表链接、app token、table id
+示例：
 
-### 2. `hackathon-intel-write`
+```bash
+npm run cli -- feishu:doctor .\\config\\user-config.example.json
+```
 
-飞书 CLI 负责：
+### 2. `feishu:intel-upsert`
 
-- 新建比赛情报记录
-- 基于去重键更新已有记录
-- 写入推荐前所需的最小过程字段
+用途：
 
-### 3. `hackathon-todo-plan`
+- 把结构化比赛情报写入黑客松情报表
+- 按 `dedupe_key` 做 update-or-insert
+- 回写推荐状态、风险摘要、最小过程字段
 
-飞书 CLI 负责：
+示例：
 
-- 在个人待办表中创建或更新待办项
-- 保留 `source_intel_id` 到情报表的映射
-- 同步时间窗口、优先级、下一步动作
+```bash
+npm run cli -- feishu:intel-upsert .\\config\\user-config.example.json .\\examples\\payloads\\intel-payload.example.json
+```
 
-### 4. `hackathon-taskify`
+### 3. `feishu:todo-upsert`
 
-飞书 CLI 负责：
+用途：
 
-- 把待办拆成 Task
-- 写回 Task ID
-- 同步 Task 状态、截止时间、顺序
+- 把待办计划写入个人待办表
+- 回写 `related_task_ids`
+- 把任务摘要折叠回待办层，方便后续追踪
 
-## 比赛叙事怎么讲
+示例：
 
-可以把这个项目讲成：
+```bash
+npm run cli -- feishu:todo-upsert .\\config\\user-config.example.json .\\examples\\payloads\\todo-payload.example.json
+```
 
-“一个基于飞书 CLI 的三层 Skill 套件，把比赛资料自动转成飞书里的情报表、待办表和 Task 执行链路。”
+### 4. `feishu:task-bundle`
 
-比起只说“我做了一个 Skill”，这种讲法更贴比赛要求，也更容易让评审理解：
+用途：
 
-- 为什么是飞书相关
-- 为什么不是普通摘要器
-- 为什么是一个有执行闭环的 Skill
+- 先把 Task 层导出成一个稳定 JSON bundle
+- 供后续 Task CLI、飞书任务适配器、或人工执行层消费
 
-## 当前仓库的真实状态
+示例：
 
-当前仓库已经把飞书 CLI 的职责边界写清楚了，但还没有假装把真实飞书 CLI 命令全部接完。
+```bash
+npm run cli -- feishu:task-bundle .\\config\\user-config.example.json .\\examples\\payloads\\todo-payload.example.json .\\examples\\payloads\\task-bundle.example.json
+```
 
-也就是说：
+## 与四个关键 Skill 的对应关系
 
-- 比赛叙事已经对齐飞书 CLI
-- Skill 边界已经对齐飞书 CLI
-- 真实命令接入仍然可以继续补
+### `hackathon-init`
 
-这是当前版本最诚实、也最适合继续扩展的状态。
+默认对应：
+
+- `feishu:doctor`
+
+它负责把“能不能真正写飞书”这件事提前检查掉。
+
+### `hackathon-intel-write`
+
+默认对应：
+
+- `feishu:intel-upsert`
+
+这一步已经是实际写飞书多维表格，不再只是口头映射。
+
+### `hackathon-todo-plan`
+
+默认对应：
+
+- `feishu:todo-upsert`
+
+这一步会把待办计划和任务摘要写回个人待办表。
+
+### `hackathon-taskify`
+
+默认对应：
+
+- `feishu:task-bundle`
+
+当前仓库先把 Task 层稳定导出成 bundle，再给后续真正的 Task CLI 或执行系统消费。
+
+## 这版的真实边界
+
+已经做到的：
+
+- 情报表真实写入
+- 待办表真实写入
+- Task bundle 真实导出
+- 命令规划和环境自检真实可跑
+
+还没有做死的：
+
+- 自动创建多维表结构
+- 直接对接某个固定的飞书 Task 产品 API
+
+这样做的原因不是偷懒，而是保持这套 Skill Suite 的边界稳定：
+
+- 先把最关键、最可验证的飞书写表链路跑通
+- 再把 Task 层留给下一步适配
+
+这比“表面上什么都支持，实际没有一个能跑”的状态更诚实，也更适合比赛演示和后续迭代。

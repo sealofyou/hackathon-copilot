@@ -2,70 +2,113 @@
 
 ## 1. 安装依赖
 
-当前第一版不依赖额外第三方包，直接使用 Node 内置能力即可。
-
 要求：
 
 - Node.js 22+
 - npm 10+
 
+安装：
+
+```bash
+npm install
+```
+
 ## 2. 校验配置
 
-使用仓库自带样例：
+先用仓库自带样例：
 
 ```bash
 npm run validate:config
 ```
 
-如果你要自定义配置，可以把 `config/user-config.example.json` 复制成本地工作文件，再改为自己的表信息。
+如果你要使用自己的配置，可以复制：
 
-## 3. 结构检查
+- `config/user-config.example.json`
+
+然后填入自己的飞书表信息。
+
+## 3. 跑基础检查
 
 ```bash
 npm run check:scaffold
+npm test
 ```
 
-这个命令会检查关键目录和文件是否存在。
+## 4. 准备飞书环境变量
 
-## 4. 本地演示
+PowerShell 示例：
+
+```powershell
+$env:FEISHU_APP_ID="<your_app_id>"
+$env:FEISHU_APP_SECRET="<your_app_secret>"
+```
+
+可选：
+
+```powershell
+$env:FEISHU_BASE_URL="https://open.feishu.cn"
+```
+
+## 5. 填写两张表配置
+
+配置文件里至少要补这两段：
+
+- `tables.hackathonIntel.appToken`
+- `tables.hackathonIntel.tableId`
+- `tables.personalTodo.appToken`
+- `tables.personalTodo.tableId`
+
+如果还没有表，可以先按 `templates/` 里的字段说明手动创建。
+
+## 6. 查看 CLI 命令规划
 
 ```bash
-npm run demo:a-link
-npm run demo:a-image
-npm run demo:b-discovery
+npm run cli -- feishu:command-plan .\\config\\user-config.example.json
 ```
 
-## 5. 真实接入边界
+## 7. 跑飞书接入自检
 
-当前版本还没有直接写死真实飞书/OCR/Task API。第一版先保证：
+```bash
+npm run cli -- feishu:doctor .\\config\\user-config.example.json
+```
 
-- 输入与结构稳定
-- 数据模型稳定
-- Skill 边界稳定
-- 后续外部接入不需要重写主链路
+这个命令会告诉你：
 
-## 5.1 飞书 CLI 的定位
+- 配置是否合法
+- 环境变量是否齐
+- 两张表是否都已经填了 `appToken / tableId`
+- 当前仓库建议使用哪些 `feishu:*` 命令
 
-这套仓库在比赛语境里的默认接入层，是飞书 CLI。
+## 8. 执行真实写入
 
-优先接入点：
+写入比赛情报：
 
-- `hackathon-init`：通过飞书 CLI 创建两张多维表
-- `hackathon-intel-write`：通过飞书 CLI 写比赛情报
-- `hackathon-todo-plan`：通过飞书 CLI 写个人待办
-- `hackathon-taskify`：通过飞书 CLI 创建或同步 Task
+```bash
+npm run cli -- feishu:intel-upsert .\\config\\user-config.example.json .\\examples\\payloads\\intel-payload.example.json
+```
 
-所以这不是“可选支持飞书”，而是：
+写入待办计划：
 
-飞书 CLI 是这套比赛作品的默认落地接口。
+```bash
+npm run cli -- feishu:todo-upsert .\\config\\user-config.example.json .\\examples\\payloads\\todo-payload.example.json
+```
 
-## 6. 给另一个 OpenClaw 试用
+导出 Task bundle：
 
-如果是给另一台 OpenClaw 直接下载试用，优先复制 `skills/` 目录，而不是把 `src/` 当主程序去跑。
+```bash
+npm run cli -- feishu:task-bundle .\\config\\user-config.example.json .\\examples\\payloads\\todo-payload.example.json .\\examples\\payloads\\task-bundle.example.json
+```
 
-建议流程：
+## 9. 给另一个 OpenClaw 用时的建议
 
-1. 下载整个仓库
-2. 先把 `skills/` 下的 11 个 Skill 放进目标技能目录
-3. 再根据需要参考 `templates/` 和 `config/`
-4. 只有在想做本地结构验证时，才运行 `npm test` 或 demo 命令
+真正给 OpenClaw 装能力时，优先复制：
+
+- `skills/`
+
+辅助参考：
+
+- `docs/`
+- `templates/`
+- `examples/payloads/`
+
+`src/cli.mjs` 是这版仓库的真实 CLI bridge，不是主故事，但它已经可以承担飞书写表这一步。

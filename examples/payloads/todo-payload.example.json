@@ -1,0 +1,50 @@
+{
+  "sourceFlow": "A-path",
+  "now": "2026-04-02T09:00:00+08:00",
+  "todo": {
+    "todoId": "todo_demo_001",
+    "sourceIntelId": "intel_demo_001",
+    "sourceTitle": "飞书 CLI 创作者大赛",
+    "participationDecision": "join",
+    "decisionRationale": "赛题和当前要做的 OpenClaw Skills 高度匹配",
+    "preferredTrack": "GitHub 开发赛道",
+    "decisionConfidence": "high",
+    "desiredOutcome": "完成一个可以公开 GitHub 仓库提交的 Skill Suite",
+    "scheduleWindow": "2026-04-02 至 2026-04-28",
+    "availableTimeBlocks": [
+      "工作日晚间",
+      "周末下午"
+    ],
+    "weeklyHours": 8,
+    "milestones": [
+      "确认作品边界",
+      "补齐真实 CLI 接入",
+      "完成对外测试"
+    ],
+    "nextAction": "先补齐真实 CLI 接入并输出测试说明",
+    "status": "draft"
+  },
+  "tasks": [
+    {
+      "taskId": "task_demo_001",
+      "title": "确认作品边界",
+      "sequence": 1,
+      "priority": "high",
+      "status": "pending"
+    },
+    {
+      "taskId": "task_demo_002",
+      "title": "补齐真实 CLI 接入",
+      "sequence": 2,
+      "priority": "medium",
+      "status": "pending"
+    },
+    {
+      "taskId": "task_demo_003",
+      "title": "完成对外测试",
+      "sequence": 3,
+      "priority": "normal",
+      "status": "pending"
+    }
+  ]
+}

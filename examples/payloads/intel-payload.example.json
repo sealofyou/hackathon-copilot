@@ -1,0 +1,34 @@
+{
+  "sourceFlow": "A-path",
+  "now": "2026-04-02T09:00:00+08:00",
+  "intelRecord": {
+    "intelId": "intel_demo_001",
+    "title": "飞书 CLI 创作者大赛",
+    "organizer": "飞书 / WayToAGI",
+    "sourceType": "text_link",
+    "sourceUrl": "https://mp.weixin.qq.com/s/CQ9sCq-7TnmGtzfnxOGZ5A",
+    "tracks": [
+      "GitHub 开发赛道",
+      "社媒创作赛道"
+    ],
+    "registrationDeadline": "2026-04-20T23:59:00+08:00",
+    "submissionDeadline": "2026-04-28T23:59:00+08:00",
+    "prizeSummary": "Mac mini、京东卡、AI 录音笔",
+    "extractionMethod": "web_fetch",
+    "confidenceLevel": "medium",
+    "sourceHash": "demo_hash_001",
+    "dedupeKey": "feishu-cli-creator-001",
+    "ocrTriggered": false,
+    "completeness": "high",
+    "needsHumanReview": false,
+    "imageNotes": "奖项来自正文与海报补充"
+  },
+  "recommendation": {
+    "status": "pursue",
+    "reason": "适合做飞书相关的公开 Skill 仓库作品",
+    "risks": [
+      "时间窗口有限",
+      "还需要补齐 Task 适配层"
+    ]
+  }
+}

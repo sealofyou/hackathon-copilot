@@ -7,33 +7,39 @@ description: Use when extracted competition facts need to become a canonical int
 
 ## 目标
 
-把前面各路来源收敛成一条标准的黑客松情报记录。
+把前面各路来源收敛成一条标准比赛情报记录，并真正写入飞书情报表。
 
-## 要负责的事
+## 负责内容
 
 - 字段标准化
 - 去重
 - 更新还是插入
 - 保留最小过程字段
+- 回写推荐状态与风险摘要
 
-## 飞书 CLI 角色
+## 默认 CLI
 
-在比赛版本里，这一层默认由飞书 CLI 写入黑客松情报表：
+优先调用：
 
-- 新建记录
-- 更新已有记录
-- 维护 `record_id` 和去重键
+```bash
+npm run cli -- feishu:intel-upsert <config-path> <payload-path>
+```
+
+payload 至少需要包含：
+
+- `intelRecord`
+- `recommendation`
+- `sourceFlow`
 
 ## 最小过程字段
 
-- OCR 是否触发
-- 信息完整度
-- 待人工复核
-- 图片补充信息
+- `ocr_triggered`
+- `completeness`
+- `needs_human_review`
+- `image_notes`
 
 ## 输出
 
-- `record_id`
+- `created / updated / unchanged`
 - `dedupe_key`
-- `inserted` 或 `updated`
-- 仍缺失的关键字段
+- 飞书写入字段摘要

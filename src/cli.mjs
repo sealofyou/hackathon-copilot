@@ -2,6 +2,9 @@ import fs from "node:fs";
 import path from "node:path";
 
 import { validateConfig } from "./config.mjs";
+import { buildFeishuCommandPlan } from "./feishu-command-plan.mjs";
+import { upsertIntelRecordViaFeishu } from "./feishu-intel-sync.mjs";
+import { buildTaskBundle, upsertTodoRecordViaFeishu, writeTaskBundle } from "./feishu-todo-sync.mjs";
 import { runDiscoveryPipeline, runMaterialDrivenPipeline } from "./pipeline.mjs";
 import { resolveProjectRoot } from "./project-root.mjs";
 import { hackathonIntelFields, personalTodoFields } from "./table-schema.mjs";
@@ -72,6 +75,10 @@ function printJson(payload) {
   process.stdout.write(`${JSON.stringify(payload, null, 2)}\n`);
 }
 
+function readJsonFile(targetPath) {
+  return JSON.parse(fs.readFileSync(path.resolve(process.cwd(), targetPath), "utf8"));
+}
+
 function runValidateConfig(targetPath) {
   const absolutePath = path.resolve(process.cwd(), targetPath);
   const config = JSON.parse(fs.readFileSync(absolutePath, "utf8"));
@@ -87,9 +94,12 @@ function runScaffoldCheck() {
     "docs/architecture.md",
     "docs/data-flow.md",
     "docs/setup.md",
+    "docs/feishu-cli-integration.md",
     "docs/table-schema.md",
     "templates/config.example.json",
     "config/schema.json",
+    "examples/payloads/intel-payload.example.json",
+    "examples/payloads/todo-payload.example.json",
     "skills/hackathon-copilot/SKILL.md",
     "skills/hackathon-init/SKILL.md"
   ];
@@ -125,28 +135,133 @@ function runSamplePipeline(name) {
   printJson(runMaterialDrivenPipeline(fixture));
 }
 
-const [command, arg] = process.argv.slice(2);
+function runFeishuDoctor(targetPath) {
+  const absolutePath = path.resolve(process.cwd(), targetPath);
+  const config = JSON.parse(fs.readFileSync(absolutePath, "utf8"));
+  const validation = validateConfig(config);
+  const envReady = Boolean(process.env.FEISHU_APP_ID && (process.env.FEISHU_APP_SECRET || process.env.FEISHU_SECRET_KEY));
+  const tablesReady = {
+    hackathonIntel: Boolean(config.tables?.hackathonIntel?.appToken && config.tables?.hackathonIntel?.tableId),
+    personalTodo: Boolean(config.tables?.personalTodo?.appToken && config.tables?.personalTodo?.tableId)
+  };
 
-switch (command) {
-  case "validate-config":
-    runValidateConfig(arg);
-    break;
-  case "scaffold-check":
-    runScaffoldCheck();
-    break;
-  case "sample-pipeline":
-    runSamplePipeline(arg);
-    break;
-  default:
-    process.stdout.write(
-      [
-        "Hackathon Copilot CLI",
-        "Usage:",
-        "  npm run cli -- validate-config <path>",
-        "  npm run cli -- scaffold-check",
-        "  npm run cli -- sample-pipeline <a-link|a-image|b-discovery>"
-      ].join("\n")
-    );
-    process.stdout.write("\n");
-    process.exitCode = 1;
+  printJson({
+    ok: validation.valid && envReady && tablesReady.hackathonIntel && tablesReady.personalTodo,
+    validation,
+    envReady,
+    tablesReady,
+    commandPlan: buildFeishuCommandPlan({
+      configPath: targetPath
+    })
+  });
+
+  process.exitCode = validation.valid ? 0 : 1;
 }
+
+function runFeishuCommandPlan(targetPath, examplesDir) {
+  printJson(
+    buildFeishuCommandPlan({
+      configPath: targetPath,
+      examplesDir: examplesDir ?? "examples/payloads"
+    })
+  );
+}
+
+async function runFeishuIntelUpsert(configPath, payloadPath) {
+  const config = readJsonFile(configPath);
+  const payload = readJsonFile(payloadPath);
+  const result = await upsertIntelRecordViaFeishu({
+    tableRef: config.tables.hackathonIntel,
+    intelRecord: payload.intelRecord ?? payload.record ?? payload,
+    recommendation: payload.recommendation ?? {},
+    sourceFlow: payload.sourceFlow ?? payload.path ?? "A-path",
+    now: payload.now ?? new Date().toISOString()
+  });
+  printJson(result);
+}
+
+async function runFeishuTodoUpsert(configPath, payloadPath) {
+  const config = readJsonFile(configPath);
+  const payload = readJsonFile(payloadPath);
+  const todo = payload.todo ?? payload.todoPlan ?? payload;
+  const tasks = payload.tasks ?? [];
+
+  const result = await upsertTodoRecordViaFeishu({
+    tableRef: config.tables.personalTodo,
+    todo,
+    tasks,
+    sourceFlow: payload.sourceFlow ?? payload.path ?? "A-path",
+    now: payload.now ?? new Date().toISOString()
+  });
+
+  printJson(result);
+}
+
+function runFeishuTaskBundle(_configPath, payloadPath, outputPath) {
+  const payload = readJsonFile(payloadPath);
+  const bundle = buildTaskBundle({
+    todo: payload.todo ?? payload.todoPlan ?? payload,
+    tasks: payload.tasks ?? [],
+    sourceFlow: payload.sourceFlow ?? payload.path ?? "A-path"
+  });
+
+  if (outputPath) {
+    const writtenPath = writeTaskBundle(bundle, path.resolve(process.cwd(), outputPath));
+    printJson({
+      action: "written",
+      outputPath: writtenPath,
+      taskCount: bundle.taskCount
+    });
+    return;
+  }
+
+  printJson(bundle);
+}
+
+const [command, arg1, arg2, arg3] = process.argv.slice(2);
+
+await (async () => {
+  switch (command) {
+    case "validate-config":
+      runValidateConfig(arg1);
+      break;
+    case "scaffold-check":
+      runScaffoldCheck();
+      break;
+    case "sample-pipeline":
+      runSamplePipeline(arg1);
+      break;
+    case "feishu:doctor":
+      runFeishuDoctor(arg1);
+      break;
+    case "feishu:command-plan":
+      runFeishuCommandPlan(arg1, arg2);
+      break;
+    case "feishu:intel-upsert":
+      await runFeishuIntelUpsert(arg1, arg2);
+      break;
+    case "feishu:todo-upsert":
+      await runFeishuTodoUpsert(arg1, arg2);
+      break;
+    case "feishu:task-bundle":
+      runFeishuTaskBundle(arg1, arg2, arg3);
+      break;
+    default:
+      process.stdout.write(
+        [
+          "Hackathon Copilot CLI",
+          "Usage:",
+          "  npm run cli -- validate-config <path>",
+          "  npm run cli -- scaffold-check",
+          "  npm run cli -- sample-pipeline <a-link|a-image|b-discovery>",
+          "  npm run cli -- feishu:doctor <config-path>",
+          "  npm run cli -- feishu:command-plan <config-path> [examples-dir]",
+          "  npm run cli -- feishu:intel-upsert <config-path> <payload-path>",
+          "  npm run cli -- feishu:todo-upsert <config-path> <payload-path>",
+          "  npm run cli -- feishu:task-bundle <config-path> <payload-path> [output-path]"
+        ].join("\n")
+      );
+      process.stdout.write("\n");
+      process.exitCode = 1;
+  }
+})();
