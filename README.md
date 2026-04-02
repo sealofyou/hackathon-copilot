@@ -1,6 +1,12 @@
 # Hackathon Copilot
 
 Hackathon Copilot 的主交付物是一套面向 OpenClaw 的 Skill Suite，不是一套独立业务程序。
+这套 Skill Suite 的比赛落地方向，是基于飞书 CLI 来完成：
+
+- 黑客松情报表创建与写入
+- 个人待办表创建与更新
+- Task 生成与同步
+- 后续可扩展的飞书文档、消息、评论等动作
 
 这套 Skill Suite 围绕三层链路组织：
 
@@ -14,7 +20,7 @@ Hackathon Copilot 的主交付物是一套面向 OpenClaw 的 Skill Suite，不�
   - 主 Skill + 10 个子 Skill
   - 这是仓库最核心的交付
 - `docs/`
-  - 解释 Skill 结构、数据流、初始化策略、表模型
+  - 解释 Skill 结构、数据流、初始化策略、表模型、飞书 CLI 集成方式
 - `templates/`
   - 黑客松情报表与个人待办表模板
 - `config/`
@@ -38,13 +44,21 @@ Hackathon Copilot 的主交付物是一套面向 OpenClaw 的 Skill Suite，不�
 - 用户要求主动找比赛时，按 B 链路推进
 - 最终统一落到“情报 -> 待办 -> Task”的主链路
 
+同时在比赛语境里，这条主链路默认由飞书 CLI 来承担外部系统接入：
+
+- `hackathon-init` 对接飞书 CLI 建表
+- `hackathon-intel-write` 对接飞书 CLI 写入情报表
+- `hackathon-todo-plan` 对接飞书 CLI 写入待办表
+- `hackathon-taskify` 对接飞书 CLI 创建或同步 Task
+
 ## 你应该先看哪里
 
 1. `skills/hackathon-copilot/SKILL.md`
 2. `docs/architecture.md`
 3. `docs/data-flow.md`
-4. `templates/hackathon-intel-table-schema.md`
-5. `templates/personal-todo-table-schema.md`
+4. `docs/feishu-cli-integration.md`
+5. `templates/hackathon-intel-table-schema.md`
+6. `templates/personal-todo-table-schema.md`
 
 ## 安装到 OpenClaw
 

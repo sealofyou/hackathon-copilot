@@ -16,6 +16,14 @@ description: Use when extracted competition facts need to become a canonical int
 - 更新还是插入
 - 保留最小过程字段
 
+## 飞书 CLI 角色
+
+在比赛版本里，这一层默认由飞书 CLI 写入黑客松情报表：
+
+- 新建记录
+- 更新已有记录
+- 维护 `record_id` 和去重键
+
 ## 最小过程字段
 
 - OCR 是否触发

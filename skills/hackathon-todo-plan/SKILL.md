@@ -26,3 +26,7 @@ description: Use when the user has approved a competition opportunity and the wo
 - 建议时间窗口
 - 下一步动作
 - 是否可进入 Task 层
+
+## 飞书 CLI 角色
+
+在比赛版本里，这一层默认由飞书 CLI 把待办写回个人待办表，并维护和情报表之间的关联字段。
