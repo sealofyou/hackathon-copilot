@@ -1,0 +1,16 @@
+{
+  "name": "hackathon-copilot",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Hackathon Copilot first runnable implementation.",
+  "type": "module",
+  "scripts": {
+    "test": "node --test ./tests/*.test.mjs",
+    "cli": "node ./src/cli.mjs",
+    "validate:config": "node ./src/cli.mjs validate-config ./config/user-config.example.json",
+    "check:scaffold": "node ./src/cli.mjs scaffold-check",
+    "demo:a-link": "node ./src/cli.mjs sample-pipeline a-link",
+    "demo:a-image": "node ./src/cli.mjs sample-pipeline a-image",
+    "demo:b-discovery": "node ./src/cli.mjs sample-pipeline b-discovery"
+  }
+}

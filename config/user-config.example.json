@@ -1,0 +1,25 @@
+{
+  "user": {
+    "timezone": "Asia/Shanghai"
+  },
+  "tables": {
+    "hackathonIntel": {
+      "url": "",
+      "appToken": "",
+      "tableId": ""
+    },
+    "personalTodo": {
+      "url": "",
+      "appToken": "",
+      "tableId": ""
+    }
+  },
+  "behavior": {
+    "autoInit": true,
+    "preferDirectImageRead": true,
+    "enableOcrFallback": true,
+    "enableDiscovery": false,
+    "enableTaskify": true
+  }
+}
+

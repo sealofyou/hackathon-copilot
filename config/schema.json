@@ -1,0 +1,95 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://openclaw.local/hackathon-copilot/config.schema.json",
+  "title": "Hackathon Copilot Config",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "user",
+    "tables",
+    "behavior"
+  ],
+  "properties": {
+    "user": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "timezone"
+      ],
+      "properties": {
+        "timezone": {
+          "type": "string",
+          "minLength": 1,
+          "description": "IANA timezone for planning and deadline display."
+        }
+      }
+    },
+    "tables": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "hackathonIntel",
+        "personalTodo"
+      ],
+      "properties": {
+        "hackathonIntel": {
+          "$ref": "#/$defs/tableRef"
+        },
+        "personalTodo": {
+          "$ref": "#/$defs/tableRef"
+        }
+      }
+    },
+    "behavior": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "autoInit",
+        "preferDirectImageRead",
+        "enableOcrFallback",
+        "enableDiscovery",
+        "enableTaskify"
+      ],
+      "properties": {
+        "autoInit": {
+          "type": "boolean"
+        },
+        "preferDirectImageRead": {
+          "type": "boolean"
+        },
+        "enableOcrFallback": {
+          "type": "boolean"
+        },
+        "enableDiscovery": {
+          "type": "boolean"
+        },
+        "enableTaskify": {
+          "type": "boolean"
+        }
+      }
+    }
+  },
+  "$defs": {
+    "tableRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "url",
+        "appToken",
+        "tableId"
+      ],
+      "properties": {
+        "url": {
+          "type": "string"
+        },
+        "appToken": {
+          "type": "string"
+        },
+        "tableId": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}
+
